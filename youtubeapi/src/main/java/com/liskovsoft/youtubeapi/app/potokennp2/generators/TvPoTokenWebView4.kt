@@ -16,6 +16,7 @@ import androidx.webkit.WebViewFeature
 import com.liskovsoft.googlecommon.common.helpers.ConnectionErrors
 import com.liskovsoft.googlecommon.common.helpers.DefaultHeaders
 import com.liskovsoft.sharedutils.mylogger.Log
+import com.liskovsoft.sharedutils.http3.KatHttp3Diagnostics
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
@@ -507,6 +508,7 @@ internal class TvPoTokenWebView4 private constructor(
         data: String?,
         headers: Map<String, String> = emptyMap()
     ): String? {
+        val startedAt = System.currentTimeMillis()
         val response = OkHttpManager.instance().doRequest(
             url,
             mapOf(
@@ -522,6 +524,11 @@ internal class TvPoTokenWebView4 private constructor(
         )
 
         val httpCode = response.code()
+        try {
+            val uri = java.net.URI(url)
+            KatHttp3Diagnostics.recordPoTokenStage(
+                uri.host + (uri.path ?: "") + " HTTP " + httpCode + " " + (System.currentTimeMillis() - startedAt) + "ms")
+        } catch (_: Exception) { }
 
         if (httpCode != 200) {
             onInitializationErrorCloseAndCancel(PoTokenException("Invalid response code: $httpCode"))
@@ -635,7 +642,7 @@ internal class TvPoTokenWebView4 private constructor(
                 potWv.loadHtmlAndObtainBotguard(context)
             }
 
-            val completed = latch.await(20, TimeUnit.SECONDS)
+            val completed = latch.await(90, TimeUnit.SECONDS)
 
             initError?.let { throw it }
             potWv.initError?.let { throw it }

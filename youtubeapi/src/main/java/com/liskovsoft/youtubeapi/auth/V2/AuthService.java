@@ -40,6 +40,24 @@ public class AuthService {
      * @return response with user code and device code
      */
     public UserCode getUserCode() {
+        RuntimeException lastError = null;
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                return getUserCodeOnce();
+            } catch (RuntimeException e) {
+                lastError = e;
+                if (attempt < 3) {
+                    try { Thread.sleep(1_000L * attempt); } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+        }
+        throw lastError != null ? lastError : new IllegalStateException("YouTube OAuth device-code request failed.");
+    }
+
+    private UserCode getUserCodeOnce() {
         String clientId;
         try {
             clientId = mAppService.getClientId();
@@ -127,11 +145,7 @@ public class AuthService {
         if (tokenResult != null && tokenResult.getRefreshToken() != null) {
             return tokenResult;
         } else {
-            String msg = String.format("Error. Refresh token is empty!\nDebug data: device code: %s, client id: %s, client secret: %s\nError msg: %s",
-                    deviceCode,
-                    mAppService.getClientId(),
-                    mAppService.getClientSecret(),
-                    tokenResult != null ? tokenResult.getError() : "");
+            String msg = "Error. Refresh token is empty! Error msg: " + (tokenResult != null ? tokenResult.getError() : "");
 
             Log.e(TAG, msg);
             throw new IllegalStateException(msg);
