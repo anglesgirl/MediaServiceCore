@@ -40,10 +40,40 @@ public class AuthService {
      * @return response with user code and device code
      */
     public UserCode getUserCode() {
-        Call<UserCode> wrapper = mAuthApi.getUserCode(
-                AuthApiHelper.getUserCodeQuery(mAppService.getClientId())
-        );
-        return RetrofitHelper.get(wrapper);
+        String clientId;
+        try {
+            clientId = mAppService.getClientId();
+        } catch (RuntimeException e) {
+            throw new IllegalStateException(
+                    "Could not obtain the YouTube OAuth client ID before requesting a device code: " + e.getMessage(), e);
+        }
+
+        if (clientId == null || clientId.trim().isEmpty()) {
+            throw new IllegalStateException(
+                    "Could not obtain the YouTube OAuth client ID from /tv and its client script; the device-code request was not sent.");
+        }
+
+        UserCode userCode;
+        try {
+            Call<UserCode> wrapper = mAuthApi.getUserCode(AuthApiHelper.getUserCodeQuery(clientId));
+            userCode = RetrofitHelper.getWithErrors(wrapper);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("YouTube OAuth device-code request failed: " + e.getMessage(), e);
+        }
+
+        if (userCode == null) {
+            throw new IllegalStateException(
+                    "YouTube OAuth returned no device-code response. Check the H3 diagnostics for www.youtube.com.");
+        }
+
+        String visibleCode = userCode.getUserCode();
+        if (visibleCode == null || visibleCode.trim().isEmpty() ||
+                userCode.getDeviceCode() == null || userCode.getDeviceCode().trim().isEmpty()) {
+            throw new IllegalStateException(
+                    "YouTube OAuth returned an incomplete device-code response (user_code or device_code is missing).");
+        }
+
+        return userCode;
     }
 
     /**

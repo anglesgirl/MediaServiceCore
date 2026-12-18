@@ -4,6 +4,7 @@ import com.liskovsoft.mediaserviceinterfaces.RemoteControlService;
 import com.liskovsoft.sharedutils.helpers.AppInfoHelpers;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
 import com.liskovsoft.googlecommon.common.converters.jsonpath.typeadapter.JsonPathTypeAdapter;
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
@@ -202,7 +203,7 @@ public class LoungeService {
                 mSessionId,
                 mGSessionId);
         Request request = new Builder().url(url).build();
-        OkHttpClient.Builder builder = new OkHttpClient.Builder();
+        OkHttpClient.Builder builder = OkHttpManager.instance().getClient().newBuilder();
 
         // No command during one minute could be a sign of hanged connection.
         builder.readTimeout(60_000, TimeUnit.MILLISECONDS);

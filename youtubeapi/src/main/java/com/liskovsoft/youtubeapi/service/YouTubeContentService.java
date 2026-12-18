@@ -7,6 +7,7 @@ import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.sharedutils.http3.KatHttp3Diagnostics;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.youtubeapi.actions.ActionsService;
 import com.liskovsoft.youtubeapi.actions.ActionsServiceWrapper;
@@ -263,6 +264,7 @@ class YouTubeContentService implements ContentService {
     @Override
     public Observable<List<MediaGroup>> getHomeObserve() {
         return RxHelper.create(emitter -> {
+            KatHttp3Diagnostics.recordHomeObservableExecuted();
             checkSigned();
 
             emitGroups(emitter, getBrowseService2().getHome());

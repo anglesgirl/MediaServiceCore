@@ -1,8 +1,10 @@
 package com.liskovsoft.googlecommon.common.helpers;
 
 import androidx.annotation.Nullable;
-
-import org.chromium.net.NetworkException;
+import dev.kathttp3.CertificateVerificationException;
+import dev.kathttp3.KatHttp3Exception;
+import dev.kathttp3.QuicTransportException;
+import dev.kathttp3.TlsHandshakeException;
 
 import java.io.InterruptedIOException;
 import java.net.ConnectException;
@@ -18,7 +20,7 @@ import javax.net.ssl.SSLException;
  * of the server (a response code, a body that doesn't parse): one that failed so says nothing of the client or what was asked.
  * The app's fixes go by it (e.g. ErrorFixerController: the network, not the client), so it's told from the exception itself, through
  * its causes (each layer wraps it: OkHttpManager and RetrofitHelper in an IllegalStateException, the player in an
- * HttpDataSourceException). Cronet's are told by their error code (see NetworkException).
+ * HttpDataSourceException). KatHttp3 transport failures are classified from their explicit error types.
  */
 public final class ConnectionErrors {
     public static final String TIMED_OUT = "timed out";
@@ -26,7 +28,7 @@ public final class ConnectionErrors {
     public static final String REFUSED = "refused";
     public static final String UNREACHABLE = "unreachable";
     /**
-     * The device has no network: Cronet says so (ERR_INTERNET_DISCONNECTED), where another engine's request fails in its lookup
+     * The device has no network or its active path was lost.
      */
     public static final String DISCONNECTED = "no network";
     /**
@@ -68,10 +70,23 @@ public final class ConnectionErrors {
 
     @Nullable
     private static String describeOne(Throwable error) {
-        // Cronet's (the player's engine, see CronetDataSource): its error code, the message being the net:: error's name. A Wi-Fi drop
-        // read as Cronet's own failure switched the player's engine for good (3TKGJY3Z #3: ERR_INTERNET_DISCONNECTED).
-        if (error instanceof NetworkException) {
-            return describeCronet(((NetworkException) error).getErrorCode());
+        if (error instanceof KatHttp3Exception.Timeout) {
+            return TIMED_OUT;
+        }
+        if (error instanceof KatHttp3Exception.Dns) {
+            return NO_ADDRESS;
+        }
+        if (error instanceof KatHttp3Exception.NetworkLost) {
+            return DISCONNECTED;
+        }
+        if (error instanceof KatHttp3Exception.Cancelled) {
+            return null;
+        }
+        if (error instanceof CertificateVerificationException || error instanceof TlsHandshakeException) {
+            return TLS_FAILED;
+        }
+        if (error instanceof QuicTransportException) {
+            return BROKEN;
         }
 
         if (error instanceof SocketTimeoutException) {
@@ -109,30 +124,4 @@ public final class ConnectionErrors {
         return null;
     }
 
-    /**
-     * Of a Cronet request that failed (see NetworkException#getErrorCode). Null for QUIC's protocol failing and any other error: the
-     * protocol's or the engine's, which another engine may not have (e.g. a network that blocks QUIC).
-     */
-    @Nullable
-    private static String describeCronet(int errorCode) {
-        switch (errorCode) {
-            case NetworkException.ERROR_HOSTNAME_NOT_RESOLVED:
-                return NO_ADDRESS;
-            case NetworkException.ERROR_INTERNET_DISCONNECTED:
-                return DISCONNECTED;
-            case NetworkException.ERROR_TIMED_OUT:
-            case NetworkException.ERROR_CONNECTION_TIMED_OUT:
-                return TIMED_OUT;
-            case NetworkException.ERROR_CONNECTION_REFUSED:
-                return REFUSED;
-            case NetworkException.ERROR_ADDRESS_UNREACHABLE:
-                return UNREACHABLE;
-            case NetworkException.ERROR_NETWORK_CHANGED:
-            case NetworkException.ERROR_CONNECTION_CLOSED:
-            case NetworkException.ERROR_CONNECTION_RESET:
-                return BROKEN;
-            default:
-                return null;
-        }
-    }
 }

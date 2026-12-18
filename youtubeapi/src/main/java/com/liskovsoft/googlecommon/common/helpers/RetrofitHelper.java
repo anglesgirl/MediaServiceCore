@@ -153,7 +153,7 @@ public class RetrofitHelper {
     private static Retrofit.Builder createBuilder() {
         Retrofit.Builder retrofitBuilder = new Retrofit.Builder().baseUrl(DEFAULT_BASE_URL);
 
-        retrofitBuilder.client(RetrofitOkHttpHelper.getClient());
+        retrofitBuilder.callFactory(RetrofitOkHttpHelper.getCallFactory());
 
         return retrofitBuilder;
     }

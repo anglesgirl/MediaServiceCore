@@ -1,6 +1,10 @@
 package com.liskovsoft.googlecommon.common.helpers;
 
-import org.chromium.net.NetworkException;
+import dev.kathttp3.CertificateVerificationException;
+import dev.kathttp3.KatHttp3Exception;
+import dev.kathttp3.KatHttp3TimeoutPhase;
+import dev.kathttp3.QuicTransportException;
+import dev.kathttp3.TlsHandshakeException;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -41,30 +45,18 @@ public class ConnectionErrorsTest {
     }
 
     /**
-     * Cronet's, by its error code: the player's request on a Wi-Fi that dropped (3TKGJY3Z #3: ERR_INTERNET_DISCONNECTED, wrapped by the
-     * player's data source)
+     * KatHttp3 reports transport failures with explicit H3 error types.
      */
     @Test
-    public void aCronetFailureIsToldByItsErrorCode() {
-        assertEquals(ConnectionErrors.DISCONNECTED,
-                ConnectionErrors.describe(new IOException(cronet(NetworkException.ERROR_INTERNET_DISCONNECTED))));
-        assertEquals(ConnectionErrors.NO_ADDRESS, ConnectionErrors.describe(cronet(NetworkException.ERROR_HOSTNAME_NOT_RESOLVED)));
-        assertEquals(ConnectionErrors.TIMED_OUT, ConnectionErrors.describe(cronet(NetworkException.ERROR_TIMED_OUT)));
-        assertEquals(ConnectionErrors.TIMED_OUT, ConnectionErrors.describe(cronet(NetworkException.ERROR_CONNECTION_TIMED_OUT)));
-        assertEquals(ConnectionErrors.REFUSED, ConnectionErrors.describe(cronet(NetworkException.ERROR_CONNECTION_REFUSED)));
-        assertEquals(ConnectionErrors.UNREACHABLE, ConnectionErrors.describe(cronet(NetworkException.ERROR_ADDRESS_UNREACHABLE)));
-        assertEquals(ConnectionErrors.BROKEN, ConnectionErrors.describe(cronet(NetworkException.ERROR_CONNECTION_RESET)));
-        assertEquals(ConnectionErrors.BROKEN, ConnectionErrors.describe(cronet(NetworkException.ERROR_CONNECTION_CLOSED)));
-        assertEquals(ConnectionErrors.BROKEN, ConnectionErrors.describe(cronet(NetworkException.ERROR_NETWORK_CHANGED)));
-    }
-
-    /**
-     * QUIC's protocol, or another error of Cronet's: the engine's, another engine may not have it (e.g. a network that blocks QUIC)
-     */
-    @Test
-    public void aCronetProtocolFailureIsntTheConnections() {
-        assertNull(ConnectionErrors.describe(cronet(NetworkException.ERROR_QUIC_PROTOCOL_FAILED)));
-        assertNull(ConnectionErrors.describe(cronet(NetworkException.ERROR_OTHER)));
+    public void aKatHttp3FailureIsToldByItsType() {
+        assertEquals(ConnectionErrors.TIMED_OUT, ConnectionErrors.describe(
+                new KatHttp3Exception.Timeout(KatHttp3TimeoutPhase.Read)));
+        assertEquals(ConnectionErrors.NO_ADDRESS, ConnectionErrors.describe(new KatHttp3Exception.Dns()));
+        assertEquals(ConnectionErrors.DISCONNECTED, ConnectionErrors.describe(new KatHttp3Exception.NetworkLost()));
+        assertNull(ConnectionErrors.describe(new KatHttp3Exception.Cancelled()));
+        assertEquals(ConnectionErrors.TLS_FAILED, ConnectionErrors.describe(new CertificateVerificationException("untrusted")));
+        assertEquals(ConnectionErrors.TLS_FAILED, ConnectionErrors.describe(new TlsHandshakeException("handshake failed")));
+        assertEquals(ConnectionErrors.BROKEN, ConnectionErrors.describe(new QuicTransportException("QUIC transport failed")));
     }
 
     /**
@@ -84,27 +76,5 @@ public class ConnectionErrorsTest {
         assertFalse(ConnectionErrors.isConnectionError(new IllegalStateException("Unexpected token")));
         assertFalse(ConnectionErrors.isConnectionError(new IOException("Response code: 403")));
         assertFalse(ConnectionErrors.isConnectionError(null));
-    }
-
-    /**
-     * As Cronet's request reports it (see CronetUrlRequest#onError)
-     */
-    private static NetworkException cronet(int errorCode) {
-        return new NetworkException("Exception in CronetUrlRequest: ErrorCode=" + errorCode, null) {
-            @Override
-            public int getErrorCode() {
-                return errorCode;
-            }
-
-            @Override
-            public int getCronetInternalErrorCode() {
-                return 0;
-            }
-
-            @Override
-            public boolean immediatelyRetryable() {
-                return false;
-            }
-        };
     }
 }

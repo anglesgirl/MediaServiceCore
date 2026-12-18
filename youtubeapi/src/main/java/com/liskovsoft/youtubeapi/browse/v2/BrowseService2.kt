@@ -6,6 +6,7 @@ import com.liskovsoft.youtubeapi.browse.v2.gen.*
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.*
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper
+import com.liskovsoft.sharedutils.http3.KatHttp3Diagnostics
 import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper
 import com.liskovsoft.youtubeapi.common.models.gen.ItemWrapper
 import com.liskovsoft.youtubeapi.common.models.gen.getPlaylistId
@@ -30,6 +31,7 @@ internal open class BrowseService2 {
         //
         //return Pair(rows, null)
 
+        KatHttp3Diagnostics.recordBrowseServiceHomeInvoked()
         return getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME)
     }
 
@@ -188,6 +190,7 @@ internal open class BrowseService2 {
 
     private fun getLikedMusicWeb(): MediaGroup? {
         val options = MediaGroupOptions.create(MediaGroup.TYPE_MUSIC)
+        KatHttp3Diagnostics.recordBrowseServiceBeforeRetrofit("getBrowseResult", MediaGroup.TYPE_MUSIC)
         val result = mBrowseApi.getBrowseResult(BrowseApiHelper.getLikedMusicQuery(AppClient.WEB))
 
         return RetrofitHelper.get(result)?.let { BrowseMediaGroup(it, options) }
@@ -195,6 +198,7 @@ internal open class BrowseService2 {
 
     private fun getLikedMusicTV(): MediaGroup? {
         val options = MediaGroupOptions.create(MediaGroup.TYPE_MUSIC)
+        KatHttp3Diagnostics.recordBrowseServiceBeforeRetrofit("getContinuationResultTV", MediaGroup.TYPE_MUSIC)
         val result = mBrowseApi.getContinuationResultTV(BrowseApiHelper.getLikedMusicContinuation(options.clientTV))
 
         return RetrofitHelper.get(result)?.let { WatchNexContinuationMediaGroup(it, options) }
@@ -514,6 +518,7 @@ internal open class BrowseService2 {
 
     private fun getBrowseRowsWeb(query: String, sectionType: Int, auth: Boolean = false): List<MediaGroup?>? {
         val options = MediaGroupOptions.create(sectionType)
+        KatHttp3Diagnostics.recordBrowseServiceBeforeRetrofit("getBrowseResult", sectionType)
         val browseResult = mBrowseApi.getBrowseResult(query)
 
         return RetrofitHelper.get(browseResult, auth)?.let {
@@ -534,6 +539,7 @@ internal open class BrowseService2 {
     private fun getBrowseRowsTV(query: (AppClient) -> String, sectionType: Int, gridType: Int = MediaGroup.TYPE_UNDEFINED): Pair<List<MediaGroup?>?, String?>? {
         val rowsOptions = MediaGroupOptions.create(sectionType)
         val gridOptions = MediaGroupOptions.create(gridType)
+        KatHttp3Diagnostics.recordBrowseServiceBeforeRetrofit("getBrowseResultTV", sectionType)
         val browseResult = mBrowseApi.getBrowseResultTV(query(rowsOptions.clientTV))
 
         return RetrofitHelper.get(browseResult)?.let {
@@ -549,6 +555,7 @@ internal open class BrowseService2 {
 
     private fun getBrowseGridTV(query: (AppClient) -> String, sectionType: Int, shouldContinue: Boolean = false): MediaGroup? {
         val options = MediaGroupOptions.create(sectionType)
+        KatHttp3Diagnostics.recordBrowseServiceBeforeRetrofit("getBrowseResultTV", sectionType)
         val browseResult = mBrowseApi.getBrowseResultTV(query(options.clientTV))
 
         return RetrofitHelper.get(browseResult)?.let {

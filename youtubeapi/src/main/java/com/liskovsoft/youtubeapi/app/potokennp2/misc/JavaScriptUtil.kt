@@ -5,8 +5,7 @@ import com.grack.nanojson.JsonParser
 import com.grack.nanojson.JsonWriter
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
-import okio.ByteString.Companion.decodeBase64
-import okio.ByteString.Companion.toByteString
+import android.util.Base64
 import java.util.regex.Pattern
 
 /**
@@ -210,11 +209,9 @@ internal fun stringToU8(identifier: String): String {
  * and converts it to the specific base64 representation for poTokens.
  */
 internal fun u8ToBase64(poToken: String): String {
-    return poToken.split(",")
+    return Base64.encodeToString(poToken.split(",")
         .map { it.toUByte().toByte() }
-        .toByteArray()
-        .toByteString()
-        .base64()
+        .toByteArray(), Base64.NO_WRAP)
         .replace("+", "-")
         .replace("/", "_")
 }
@@ -250,6 +247,9 @@ private fun base64ToByteString(base64: String): ByteArray {
         .replace('_', '/')
         .replace('.', '=')
 
-    return (base64Mod.decodeBase64() ?: throw PoTokenException("Cannot base64 decode"))
-        .toByteArray()
+    return try {
+        Base64.decode(base64Mod, Base64.DEFAULT)
+    } catch (exception: IllegalArgumentException) {
+        throw PoTokenException("Cannot base64 decode")
+    }
 }

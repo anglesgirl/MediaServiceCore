@@ -8,5 +8,6 @@
     <!-- NOTE: use older api -->
     <uses-sdk tools:overrideLibrary="
         com.squareup.quickjs,
-        androidx.webkit"/>
+        androidx.webkit,
+        dev.kathttp3"/>
 </manifest>

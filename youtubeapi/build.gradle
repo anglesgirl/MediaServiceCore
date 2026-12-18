@@ -15,6 +15,7 @@ android {
     defaultConfig {
         minSdkVersion project.ext.minSdkVersion
         targetSdkVersion project.ext.targetSdkVersion
+        consumerProguardFiles 'consumer-rules.pro'
         versionCode 15
         versionName "0.1.5"
 
@@ -66,19 +67,18 @@ dependencies {
     implementation project(':commons-io-2.8.0') // My Android 4.3 fix
     implementation project(':sharedutils')
     implementation project(':mediaserviceinterfaces')
+    implementation project(':kathttp3')
 
     implementation 'com.squareup.retrofit2:retrofit:' + retrofitVersion
     implementation 'com.squareup.retrofit2:converter-gson:' + retrofitVersion
     implementation 'com.google.code.gson:gson:' + gsonVersion
     implementation 'com.jayway.jsonpath:json-path:' + jsonPathVersion
 
-    implementation 'com.google.net.cronet:cronet-okhttp:' + cronetOkHttpVersion
-    implementation 'org.chromium.net:cronet-api:' + cronetApiVersion
-
     implementation 'io.reactivex.rxjava2:rxandroid:' + rxAndroidVersion
     implementation 'io.reactivex.rxjava2:rxjava:' + rxJavaVersion
 
     implementation 'androidx.annotation:annotation:' + annotationXVersion
+    implementation 'com.google.code.findbugs:jsr305:3.0.2'
 
     // js interpreter
     // duktape fork
