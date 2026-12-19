@@ -288,17 +288,7 @@ internal class TvPoTokenWebView4 private constructor(
     private fun getLegacyChallengeData(client: AppClient = AppClient.WEB): Pair<String, String?>? {
         val responseBody = makeBotguardServiceRequest(
             "https://www.youtube.com/youtubei/v1/att/get?prettyPrint=false",
-            """
-                {
-                            context: {
-                                client: {
-                                    clientName: "${client.clientName}",
-                                    clientVersion: "${client.clientVersion}",
-                                },
-                            },
-                            engagementType: "ENGAGEMENT_TYPE_UNBOUND",
-                 }
-            """,
+            "{\"context\":{\"client\":{\"clientName\":\"${client.clientName}\",\"clientVersion\":\"${client.clientVersion}\"}},\"engagementType\":\"ENGAGEMENT_TYPE_UNBOUND\"}",
             mapOf(
                 "Content-Type" to "application/json"
             )
@@ -531,6 +521,11 @@ internal class TvPoTokenWebView4 private constructor(
         } catch (_: Exception) { }
 
         if (httpCode != 200) {
+            val errBody = try { response.body()?.string()?.take(300)?.replace(Regex("[\\r\\n]+"), " ") } catch (_: Exception) { null }
+            try {
+                val uri = java.net.URI(url)
+                KatHttp3Diagnostics.recordPoTokenStage(uri.host + (uri.path ?: "") + " error body: " + (errBody ?: "<empty>"))
+            } catch (_: Exception) { }
             onInitializationErrorCloseAndCancel(PoTokenException("Invalid response code: $httpCode"))
         }
 

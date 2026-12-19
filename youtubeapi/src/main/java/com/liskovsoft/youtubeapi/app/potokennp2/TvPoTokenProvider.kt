@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger
 internal object TvPoTokenProvider {
     private val TAG = TvPoTokenProvider::class.simpleName
     private val lock = Any()
-    private const val FORCE_ATT_CHALLENGE = true
+    private const val FORCE_ATT_CHALLENGE = false // h3test: att/get returns 400 on this egress; prefer tv_config challenge, att/get only as fallback
     /**
      * A token this close to expiring is made again in the background while it's still used (see refreshPoToken): a start then doesn't
      * wait for one being made. At most half its life, for one that lives short.
